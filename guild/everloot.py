@@ -37,9 +37,11 @@ def lookup(tool, **arguments):
         else:
             replies = [json.loads(line[5:].strip()) for line in body.splitlines()
                        if line.startswith("data:")]
-            reply = next(r for r in replies if r.get("id") == 1)
+            reply = next(r for r in replies if isinstance(r, dict) and r.get("id") == 1)
+        if not isinstance(reply, dict):
+            raise ValueError("Invalid response envelope")
         result = reply["result"]
-        if result.get("isError"):
+        if not isinstance(result, dict) or result.get("isError"):
             raise ValueError("Remote tool error")
         data = result.get("structuredContent")
         if data is None:
@@ -47,7 +49,7 @@ def lookup(tool, **arguments):
         if not isinstance(data, dict) or data.get("connected") is False:
             raise ValueError("Data unavailable")
         encoded = json.dumps(data)
-    except (OSError, ValueError, KeyError, TypeError, StopIteration) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as exc:
         raise EverlootUnavailable("Everloot data temporarily unavailable") from exc
     with _lock:
         if len(_cache) >= 128:

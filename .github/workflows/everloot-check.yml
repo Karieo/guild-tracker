@@ -1,0 +1,35 @@
+name: Everloot checks
+on:
+  push:
+    branches: [feature/everloot-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest tests/test_everloot.py -q
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          from guild.everloot import talent_tree, profession_path
+          talents = talent_tree("mage")
+          assert talents.get("nodes"), "No talent nodes returned"
+          path = profession_path("Blacksmithing", 1, 150)
+          assert path.get("page"), "No profession page returned"
+          print("Live talent and profession checks passed")
+          PY
